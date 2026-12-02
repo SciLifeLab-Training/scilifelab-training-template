@@ -815,6 +815,9 @@ def main() -> None:
     print("Generated the landing page sections in", GENERATED_DIR.relative_to(ROOT))
 
 
+ISSUES_URL = "https://github.com/SciLifeLab-Training/scilifelab-training-template/issues"
+
+
 if __name__ == "__main__":
     try:
         main()
@@ -823,3 +826,12 @@ if __name__ == "__main__":
         # which names the file and explains what to fix.
         print(f"\nError in the data files: {exc}\n")
         raise SystemExit(1) from None
+    except Exception:
+        # Not a mistake in the data files, but in the template's own
+        # scripts: show the full error, with the script and the line.
+        print(
+            "\nSomething went wrong in the template's own scripts, not in your "
+            "data files. Please report it, with the message below, at:\n"
+            f"{ISSUES_URL}\n"
+        )
+        raise
