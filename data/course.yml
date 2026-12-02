@@ -26,7 +26,6 @@ course:
   # keywords
   # reuse.licence
 
-
   # ==================================================
   # Optional fields
   # ==================================================
@@ -39,6 +38,7 @@ course:
   # funding
   # reuse.licence_url
   # reuse.licence_id
+  # reuse.subjects
   # reuse.doi
   # reuse.release_date
   # reuse.website_url
@@ -128,19 +128,19 @@ course:
   funding: []
 
   # --------------------------------------------------
-  # Reuse, citation and DOI
+  # Reuse, citation and FAIR information
   # --------------------------------------------------
   #
-  # This section describes how others may reuse and cite the
-  # training. It is used for the README and for the files that are
-  # created automatically (CITATION.cff and .zenodo.json).
-  #
-  # For a new training, you usually only need to check the licence.
+  # This section helps make your training FAIR: it says how others
+  # may reuse and cite the training, and helps registries find it.
+  # The template uses it for the README, and for the files it
+  # creates automatically: CITATION.cff, .zenodo.json and the
+  # Bioschemas markup.
 
   reuse:
 
     # Licence
-    # -------
+    # ---------------
     # "licence" is the name shown in the README, and "licence_url"
     # is the page that explains the licence.
     licence: "CC BY 4.0"
@@ -150,32 +150,71 @@ course:
     # enter its short code from https://spdx.org/licenses/
     licence_id: ""
 
+    # Subjects (EDAM)
+    # ---------------
+    # Optional. The subjects of the training, as terms from a
+    # controlled vocabulary: a shared list of terms that training
+    # registries and search engines understand.
+    #
+    # Where "keywords" (see above) are your own words, subjects are
+    # agreed terms, each with its own web address, so a registry
+    # such as ELIXIR TeSS can list your training under the right
+    # subject.
+    #
+    # For life science trainings, use EDAM topics:
+    #   1. Open the EDAM Browser:
+    #      https://edamontology.github.io/edam-browser/
+    #   2. Search for the subject of your training.
+    #   3. Copy the name of the term, and its full web address,
+    #      which starts with http://edamontology.org/
+    #
+    # For other fields, you can use another vocabulary, as long as
+    # each term has its own web address.
+    #
+    # Subjects are not shown on the website. They are added to the
+    # Bioschemas markup and to Zenodo. Use the same subjects on
+    # main and on your release-YYMM branches.
+    #
+    # For example:
+    #
+    # subjects:
+    #   - name: "Data visualisation"
+    #     url: "http://edamontology.org/topic_0092"
+    #   - name: "Statistics and probability"
+    #     url: "http://edamontology.org/topic_2269"
+    subjects: []
+
     # DOI
-    # ---
+    # ---------------
     # The DOI of the training as a whole (the "Cite all versions" DOI
     # on Zenodo). Zenodo creates it when you publish the first
     # training instance. Use the same value as reuse.doi on your
     # release-YYMM branches, for example "10.5281/zenodo.1234567".
     doi: ""
 
-    # release_date: the date the training was first published on Zenodo,
-    # written as YYYY-MM-DD (for example "2025-05-12"). 
+    # Release date
+    # ---------------
+    # The date the training was first published on Zenodo, written
+    # as YYYY-MM-DD, for example "2025-05-12".
     release_date: ""
 
     # Optional fields
     # ---------------
-    # Leave these empty unless you need them.
+    # Leave these empty to keep what the template works out
+    # automatically. Only fill one in if you want to change it.
 
-    # The web address of the landing page. When empty, it is worked
-    # out automatically. Only needed if the website uses its own
-    # domain name.
+    # The web address of the landing page. When empty, the template
+    # uses the GitHub Pages address. Only needed if the website has
+    # its own domain name.
     website_url: ""
 
-    # Zenodo communities the training should be listed in, for
-    # example: ["scilifelab"]
+    # Zenodo communities to list the training in, for example
+    # ["scilifelab"]. When empty, the training isn't added to a
+    # community automatically. You can also add it to a community
+    # yourself on Zenodo, after publishing.
     zenodo_communities: []
 
-    # How others should cite the training. When empty, a citation is
-    # created automatically from the team members, year (from
-    # release_date), title and DOI.
+    # How others should cite the training. When empty, the template
+    # writes the citation from the authors in team.yml, the year
+    # (from release_date), the title and the DOI.
     preferred_citation: ""

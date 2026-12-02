@@ -1322,6 +1322,66 @@ def _funding_text(entry):
     return text
 
 
+# ---------------------------------------------------------
+# Subjects (EDAM and other controlled vocabularies)
+# ---------------------------------------------------------
+
+EDAM_SITE = "edamontology.org/"
+
+
+def subjects(course):
+    """
+    Return the subjects of the training from course.reuse.subjects.
+
+    Each subject is a term from a controlled vocabulary, with a name and
+    the web address of the term, for example:
+
+        - name: "Data visualisation"
+          url: "http://edamontology.org/topic_0092"
+
+    EDAM is recommended for the life sciences, but any vocabulary with a
+    web address per term works.
+    """
+
+    result = []
+
+    reuse = course.get("reuse") or {}
+
+    for entry in reuse.get("subjects") or []:
+        if not isinstance(entry, dict):
+            continue
+
+        name = _text(entry.get("name"))
+        url = _text(entry.get("url"))
+
+        if name and url:
+            result.append({"name": name, "url": url})
+
+    return result
+
+
+def _is_edam(url):
+    return url.split("://", 1)[-1].startswith(EDAM_SITE)
+
+
+def _schema_subject(subject):
+    """A subject as a Bioschemas DefinedTerm."""
+
+    url = subject["url"]
+    term = {
+        "@type": "DefinedTerm",
+        "@id": url,
+        "name": subject["name"],
+        "url": url,
+    }
+
+    if _is_edam(url):
+        term["termCode"] = url.rstrip("/").rsplit("/", 1)[-1]
+        term["inDefinedTermSet"] = "http://edamontology.org"
+
+    return term
+
+
 @_scoped
 def render_zenodo_json(course, team, website):
     """
@@ -1365,6 +1425,14 @@ def render_zenodo_json(course, team, website):
         "creators": [_zenodo_creator(member) for member in authors(team)],
         "contributors": _zenodo_contributors(team),
         "keywords": _list(course.get("keywords")),
+        "subjects": [
+            {
+                "term": subject["name"],
+                "identifier": subject["url"],
+                "scheme": "url",
+            }
+            for subject in subjects(course)
+        ],
         "license": licence_id(course).lower(),
         "access_right": "open",
         "version": version(course),
@@ -1470,6 +1538,7 @@ def render_bioschemas(course, team, website):
         "name": _text(course.get("title")),
         "description": _plain_text(course.get("description")),
         "keywords": ", ".join(_list(course.get("keywords"))),
+        "about": [_schema_subject(subject) for subject in subjects(course)],
         "url": course_page,
         "identifier": f"https://doi.org/{doi}" if doi else "",
         "license": licence_url(course),

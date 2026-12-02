@@ -458,6 +458,50 @@ def _check_list(value: Any, field: str, required: bool = False) -> None:
         raise ValidationError(f"{field} must contain at least one item.")
 
 
+EDAM_SHORT_CODE = re.compile(r"^(topic|operation|data|format)_\d{4}$")
+
+
+def _check_subjects(value: Any, field: str) -> None:
+    """
+    Check course.reuse.subjects: an optional list of terms from a controlled
+    vocabulary, such as EDAM, each with a name and the web address of
+    the term.
+    """
+
+    if value in (None, ""):
+        return
+    if not isinstance(value, list):
+        raise ValidationError(
+            f"{field} must be a list. Start each subject with - and give it a name and a url."
+        )
+
+    for number, entry in enumerate(value, start=1):
+        if not isinstance(entry, dict):
+            raise ValidationError(
+                f"{field}, subject {number}: give it a name and a url, "
+                'for example name: "Data visualisation" and '
+                'url: "http://edamontology.org/topic_0092".'
+            )
+
+        name = str(entry.get("name") or "").strip()
+        url = str(entry.get("url") or "").strip()
+
+        if not name:
+            raise ValidationError(f"{field}, subject {number}: the name is missing.")
+        if not url:
+            raise ValidationError(f'{field}, subject {number} ("{name}"): the url is missing.')
+        if EDAM_SHORT_CODE.match(url):
+            raise ValidationError(
+                f'{field}, subject {number} ("{name}"): write the full web address, '
+                f'"http://edamontology.org/{url}", not only "{url}".'
+            )
+        if not re.match(r"^https?://\S+$", url):
+            raise ValidationError(
+                f'{field}, subject {number} ("{name}"): the url must be a web address '
+                f"starting with http:// or https://, not '{url}'."
+            )
+
+
 def validate_course(course: dict[str, Any]) -> dict[str, Any]:
     """Check data/course.yml (the training as a whole)."""
 
@@ -474,6 +518,8 @@ def validate_course(course: dict[str, Any]) -> dict[str, Any]:
     reuse = course.get("reuse") or {}
     if not isinstance(reuse, dict):
         raise ValidationError("course.reuse must be a mapping.")
+
+    _check_subjects(reuse.get("subjects"), "course.reuse.subjects")
 
     # A licence is needed for the citation, Zenodo and Bioschemas, and must
     # be one fair.py recognises, or be given as an SPDX code in licence_id.
