@@ -263,11 +263,47 @@ def main():
 
     write_fair_files(ROOT, course, team, website)
 
+# The scripts that check the data files. A ValueError raised in one of
+# them is a mistake in the data files; anywhere else, it's a problem in
+# the template's own scripts.
+DATA_CHECKS = {"validators.py", "loaders.py", "content.py", "navbar.py"}
+
+ISSUES_URL = "https://github.com/SciLifeLab-Training/scilifelab-training-template/issues"
+
+
+def _raised_in_data_check(error):
+    """Whether the error comes from one of the DATA_CHECKS scripts."""
+
+    scripts = Path(__file__).resolve().parent
+    last_script = None
+    frame = error.__traceback__
+
+    # The last place in the template's own scripts that the error
+    # passed through, ignoring Python's own files.
+    while frame is not None:
+        path = Path(frame.tb_frame.f_code.co_filename).resolve()
+        if scripts in path.parents:
+            last_script = path.name
+        frame = frame.tb_next
+
+    return last_script in DATA_CHECKS
+
+
 if __name__ == "__main__":
     try:
         main()
     except ValueError as error:
-        # A problem in one of the data files: show only the message,
-        # which names the file and explains what to fix.
-        print(f"\nError in the data files: {error}\n")
-        raise SystemExit(1) from None
+        if _raised_in_data_check(error):
+            # A problem in one of the data files: show only the message,
+            # which names the file and explains what to fix.
+            print(f"\nError in the data files: {error}\n")
+            raise SystemExit(1) from None
+
+        # Not a mistake in the data files, but in the template's own
+        # scripts: show the full error, with the script and the line.
+        print(
+            "\nSomething went wrong in the template's own scripts, not in your "
+            "data files. Please report it, with the message below, at:\n"
+            f"{ISSUES_URL}\n"
+        )
+        raise

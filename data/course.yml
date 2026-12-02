@@ -46,6 +46,7 @@ course:
   # funding
   # reuse.licence_url
   # reuse.licence_id
+  # reuse.subjects
   # reuse.doi
   # reuse.version_doi
   # reuse.release_date
@@ -186,79 +187,107 @@ course:
     email: "training@example.org"
 
   # --------------------------------------------------
-  # Reuse, citation and DOI
+  # Reuse, citation and FAIR information
   # --------------------------------------------------
   #
-  # This section describes how others may reuse and cite
-  # the training materials.
-  #
-  # It is used for the Syllabus page, the README, and the
-  # citation and archiving files that are created
-  # automatically (CITATION.cff and .zenodo.json).
-  #
-  # For a new training, you usually only need to check the
-  # licence. Leave all other fields empty: they are either
-  # filled in automatically, or only added after the
-  # training has been published on Zenodo.
+  # This section helps make your training FAIR: it says how others
+  # may reuse and cite the training, and helps registries find it.
+  # The template uses it for the Syllabus page, the README, and for
+  # the files it creates automatically: CITATION.cff, .zenodo.json
+  # and the Bioschemas markup.
 
   reuse:
 
     # Licence
-    # -------
-    # The licence that says how others may reuse the
-    # materials.
-    # "licence" is the name shown on the website, and
-    # "licence_url" is the page that explains the licence.
+    # ---------------
+    # "licence" is the name shown on the website, and "licence_url"
+    # is the page that explains the licence.
     licence: "CC BY 4.0"
     licence_url: "https://creativecommons.org/licenses/by/4.0/"
 
-    # Leave empty. Only needed if you use an unusual licence:
-    # then enter its short code from https://spdx.org/licenses/
+    # Leave empty. Only needed if you use an unusual licence: then
+    # enter its short code from https://spdx.org/licenses/
     licence_id: ""
 
-    # DOIs
-    # ----
-    # A DOI is a permanent link that makes the training
-    # citable. The DOIs are created by Zenodo when you
-    # publish a release of the training (see the README).
-    # Enter them like this: "10.5281/zenodo.1234567"
+    # Subjects (EDAM)
+    # ---------------
+    # Optional. The subjects of the training, as terms from a
+    # controlled vocabulary: a shared list of terms that training
+    # registries and search engines understand.
     #
-    # doi: the DOI of the training as a whole. It stays the
-    # same for every time the training is given, and always
-    # points to the latest one. Add it after the very first
-    # release, and keep it when you create new instances.
+    # Where "keywords" (see above) are your own words, subjects are
+    # agreed terms, each with its own web address, so a registry
+    # such as ELIXIR TeSS can list your training under the right
+    # subject.
+    #
+    # For life science trainings, use EDAM topics:
+    #   1. Open the EDAM Browser:
+    #      https://edamontology.github.io/edam-browser/
+    #   2. Search for the subject of your training.
+    #   3. Copy the name of the term, and its full web address,
+    #      which starts with http://edamontology.org/
+    #
+    # For other fields, you can use another vocabulary, as long as
+    # each term has its own web address.
+    #
+    # Subjects are not shown on the website. They are added to the
+    # Bioschemas markup and to Zenodo. Use the same subjects on
+    # main and on your release-YYMM branches.
+    #
+    # For example:
+    #
+    # subjects:
+    #   - name: "Data visualisation"
+    #     url: "http://edamontology.org/topic_0092"
+    #   - name: "Statistics and probability"
+    #     url: "http://edamontology.org/topic_2269"
+    subjects: []
+
+    # DOIs
+    # ---------------
+    # Zenodo creates the DOIs when you publish a release of this
+    # training instance. Write them like "10.5281/zenodo.1234567".
+    #
+    # The DOI of the training as a whole (the "Cite all versions" DOI
+    # on Zenodo). It stays the same for every training instance. Add
+    # it after your very first release, and keep it when you create a
+    # new training instance. Use the same value as reuse.doi on main.
     doi: ""
 
-    # version_doi: the DOI of this specific instance (this
-    # time the training is given). Add it after publishing
-    # this instance. Empty it again when you copy this
-    # branch to create a new instance.
+    # The DOI of this training instance. Add it after you publish
+    # this training instance on Zenodo. Empty it again when you copy
+    # this branch to create a new training instance.
     version_doi: ""
-    # release_date: the date this instance was published on
-    # Zenodo, written as YYYY-MM-DD (for example "2025-05-12").
-    # Add it together with version_doi, and empty it again
-    # when you copy this branch to create a new instance.
+
+    # Release date
+    # ---------------
+    # The date this training instance was published on Zenodo,
+    # written as YYYY-MM-DD, for example "2025-05-12". Add it
+    # together with version_doi, and empty it again when you copy
+    # this branch to create a new training instance.
     release_date: ""
 
     # Optional fields
     # ---------------
-    # Leave these empty unless you need them.
+    # Leave these empty to keep what the template works out
+    # automatically. Only fill one in if you want to change it.
 
-    # The version of this instance. When empty, the year and
-    # month from the branch name are used (e.g. 2505).
+    # The version of this training instance. When empty, the template
+    # uses the year and month from the branch name, for example 2706.
     version: ""
 
-    # The web address of this instance. When empty, it is
-    # worked out automatically. Only needed if the website
-    # uses its own domain name.
+    # The web address of this training instance. When empty, the
+    # template uses the GitHub Pages address. Only needed if the
+    # website has its own domain name.
     website_url: ""
 
-    # Zenodo communities the training should be listed in,
-    # for example: ["scilifelab"]
+    # Zenodo communities to list the training in, for example
+    # ["scilifelab"]. When empty, the training isn't added to a
+    # community automatically. You can also add it to a community
+    # yourself on Zenodo, after publishing.
     zenodo_communities: []
 
-    # How others should cite the training. When empty, a
-    # citation is created automatically from the team
-    # members, year, title, version and DOI. Only fill this
-    # in if you want a different citation.
+    # How others should cite the training. When empty, the template
+    # writes the citation from the authors in team.yml, the year
+    # (from release_date), the title, the version and the DOI.
     preferred_citation: ""

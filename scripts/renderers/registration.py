@@ -18,6 +18,8 @@ Without JavaScript, the state on the day the website was built is shown.
 from datetime import date, datetime
 from html import escape
 
+from utils import format_day_month
+
 
 def _parse_date(value):
 
@@ -35,7 +37,7 @@ def _parse_date(value):
 
 def _format_date(value):
 
-    return _parse_date(value).strftime("%-d %B %Y")
+    return format_day_month(_parse_date(value))
 
 
 def _before_banner(opening_date):

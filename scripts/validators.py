@@ -12,6 +12,8 @@ from renderers.fair import licence_id, repository_url
 DOI_PATTERN = r"^(https?://(dx\.)?doi\.org/|doi:)?10\.\d{4,9}/\S+$"
 ORCID_PATTERN = r"^(https://orcid\.org/)?\d{4}-\d{4}-\d{4}-\d{3}[\dX]$"
 
+EDAM_SHORT_CODE = r"^(topic|operation|data|format)_\d{4}$"
+
 ALLOWED_ROLES = {
     "Training lead",
     "Instructor",
@@ -43,6 +45,51 @@ def _check_date(value, field):
 # ---------------------------------------------------------
 # course.yml
 # ---------------------------------------------------------
+
+def _check_subjects(value, field):
+    """
+    Check course.reuse.subjects: an optional list of terms from a controlled
+    vocabulary, such as EDAM, each with a name and the web address of
+    the term.
+    """
+
+    if value in (None, ""):
+        return
+
+    if not isinstance(value, list):
+        raise ValueError(
+            f"{field} must be a list. Start each subject with - and give it a name and a url."
+        )
+
+    for number, entry in enumerate(value, start=1):
+        if not isinstance(entry, dict):
+            raise ValueError(
+                f"{field}, subject {number}: give it a name and a url, "
+                'for example name: "Data visualisation" and '
+                'url: "http://edamontology.org/topic_0092".'
+            )
+
+        name = str(entry.get("name") or "").strip()
+        url = str(entry.get("url") or "").strip()
+
+        if not name:
+            raise ValueError(f"{field}, subject {number}: the name is missing.")
+
+        if not url:
+            raise ValueError(f'{field}, subject {number} ("{name}"): the url is missing.')
+
+        if re.match(EDAM_SHORT_CODE, url):
+            raise ValueError(
+                f'{field}, subject {number} ("{name}"): write the full web address, '
+                f'"http://edamontology.org/{url}", not only "{url}".'
+            )
+
+        if not re.match(r"^https?://\S+$", url):
+            raise ValueError(
+                f'{field}, subject {number} ("{name}"): the url must be a web address '
+                f"starting with http:// or https://, not '{url}'."
+            )
+
 
 def validate_course(course):
 
@@ -81,6 +128,7 @@ def validate_course(course):
 
     if not isinstance(course["keywords"], list):
         raise ValueError("course.keywords must be a list")
+
     
     if not isinstance(course["contact"], dict):
         raise ValueError("course.contact must be a mapping")
@@ -97,6 +145,8 @@ def validate_course(course):
 
     # Reuse, citation and DOI.
     reuse = course.get("reuse") or {}
+
+    _check_subjects(reuse.get("subjects"), "course.reuse.subjects")
 
     for field in ["doi", "version_doi"]:
         value = str(reuse.get(field) or "").strip()
