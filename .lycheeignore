@@ -10,3 +10,7 @@
 
 # Email addresses.
 ^mailto:
+
+# LinkedIn blocks automated checks (status code 999), even for pages
+# that exist.
+^https?://([a-z]+\.)?linkedin\.com
