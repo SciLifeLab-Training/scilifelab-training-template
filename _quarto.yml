@@ -21,6 +21,8 @@ project:
   resources:
     - img
     - js
+    - docs
+    - "!docs/_*"
     
 website:
   favicon: img/favicon.png

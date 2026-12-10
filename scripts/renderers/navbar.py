@@ -84,13 +84,12 @@ def render_navbar_links(website, available_pages):
 
     html = []
 
-    # Main navigation links.
+    # Main navigation links. Quarto turns "/page.qmd" into the right
+    # relative link on every page, also in subfolders such as content/.
     for title, page in links:
-        href = page.replace(".qmd", ".html")
-
         html.append(
             f'<a class="course-navbar-link" '
-            f'href="{href}" '
+            f'href="/{page}" '
             f'data-page="{page}">'
             f'{title}'
             '</a>'
@@ -135,11 +134,9 @@ def render_navbar_links(website, available_pages):
         html.append('<div class="course-navbar-dropdown-menu">')
 
         for title, page in available_dropdown_links:
-            href = page.replace(".qmd", ".html")
-
             html.append(
                 f'<a class="course-navbar-dropdown-link" '
-                f'href="{href}" '
+                f'href="/{page}" '
                 f'data-page="{page}">'
                 f'{title}'
                 '</a>'
