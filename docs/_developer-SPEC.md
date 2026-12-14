@@ -2,7 +2,7 @@
 
 This document describes the technical architecture, data model, validation, generated files, FAIR metadata and deployment of a **training instance branch** (`release-YYMM`).
 
-It is intended for developers and maintainers of the SciLifeLab Training Webpage Template. Instructions for training organisers are provided in the [User Guide](https://scilifelab-training.github.io/scilifelab-course-webpage-template-user-guide/). The landing page is documented separately in `docs/developer/landing-runbook.md` on the `main` branch.
+It is intended for developers and maintainers of the SciLifeLab Training Webpage Template. Instructions for training organisers are provided in the [User Guide](https://scilifelab-training.github.io/scilifelab-training-template-user-guide/). The landing page is documented separately in `docs/developer/landing-runbook.md` on the `main` branch.
 
 This document describes implemented behaviour, not planned functionality. For exact behaviour, the code in `scripts/` and the authored `.qmd` files is authoritative. Keep this document in sync when that code changes (see [section 17](#17-keeping-this-specification-current)).
 
@@ -15,7 +15,7 @@ The published website consists of two layers:
 
 | Branch | Purpose | Published location |
 |---|---|---|
-| `main` | Landing page source | `/` |
+| `main` | Landing page source; home of the weekly checks | `/` |
 | `release-0000` | Template for new training instances | `/0000/` |
 | `release-YYMM` | Source for one training instance | `/YYMM/` |
 | `gh-pages` | Machine-managed published output | Entire published website |
@@ -41,10 +41,13 @@ Training organisers only edit:
 |---|---|
 | Training information | `data/*.yml` |
 | Training materials | `content/` |
+| Notes for instructors (not part of the website) | `instructors/` |
 | Images, such as team photos and logos | `img/` |
 | A few hand-written README sections | `README.md`, based on `docs/_template-README.md` |
 
 Everything else (renderers, styles, scripts and workflows) is template code, maintained by template developers.
+
+`instructors/` is never rendered and never published on the website, but it is public on GitHub and archived on Zenodo with the release, so it must not contain anything secret.
 
 ## 2. Repository structure
 
@@ -58,6 +61,9 @@ release-YYMM/
 │   ├── _metadata.yml            # Settings for all content pages
 │   ├── index.qmd                # Content introduction page
 │   └── module-1/ ...            # One folder per content section
+├── instructors/                 # Instructor notes (never rendered)
+│   ├── README.md
+│   └── module-1.md ...
 ├── data/
 │   ├── announcements.yml
 │   ├── course.yml
@@ -70,14 +76,16 @@ release-YYMM/
 │   └── website.yml
 ├── docs/
 │   ├── _developer-SPEC.md       # This document
-│   └── _template-README.md      # README template for training instances
+│   ├── _template-README.md      # README template for training instances
+│   └── example-*                # Example image, PDF and video used by content pages
 ├── img/
 ├── js/schedule.js               # Schedule and "Next up" behaviour
 ├── scripts/
 │   ├── content.py               # Content section and page loading
-│   ├── loaders.py               # YAML loading
-│   ├── render_course.py         # Pre-render entry point
-│   ├── utils.py
+│   ├── loaders.py               # YAML loading, with readable syntax errors
+│   ├── preview.py               # Preview that also rebuilds when data/ changes
+│   ├── render_course.py         # Pre-render entry point and error reporting
+│   ├── utils.py                 # Date formatting (also on Windows)
 │   ├── validators.py            # Data validation
 │   ├── writer.py                # Writes generated fragments
 │   └── renderers/               # One renderer per page or component
@@ -85,6 +93,7 @@ release-YYMM/
 ├── _quarto.yml
 ├── styles.css
 ├── requirements.txt
+├── .gitignore
 ├── CITATION.cff                 # Generated
 ├── .zenodo.json                 # Generated
 ├── CONTRIBUTING.md
@@ -92,7 +101,9 @@ release-YYMM/
 └── README.md                    # Partly generated (see section 13.4)
 ```
 
-Only the pages in the `render` list of `_quarto.yml` are built: `index.qmd`, the page shells and `content/`. Files and folders starting with `_` or `.` are never rendered by Quarto, so the documentation files in `docs/` also start with an underscore as an extra safeguard. Other files in `docs/`, such as the example image, PDF and video, are copied to the website because content pages link to them.
+Only the pages in the `render` list of `_quarto.yml` are built: `index.qmd`, the page shells and `content/`. Files and folders starting with `_` or `.` are never rendered by Quarto, so the documentation files in `docs/` also start with an underscore as an extra safeguard.
+
+`_quarto.yml` lists `img`, `js` and `docs` as `resources`, so they are always copied to the website, with `"!docs/_*"` leaving out the documentation files. Listing `docs` is needed because Quarto 1.3 only copies files that are linked from Markdown: a file used only in raw HTML, such as the example video in a `<video>` element, would otherwise be missing from the published site.
 
 ## 3. Render flow
 
@@ -102,7 +113,7 @@ The website is rendered as part of the Quarto build:
 2. `render_course.py` deletes and recreates `_generated/`.
 3. The data files are loaded (`loaders.py`) and the content sections are read (`content.py`).
 4. Team members without a `name` get one built from `given_names` and `family_names` (`complete_names`).
-5. Course, website, schedule and team data are validated (`validators.py`). Invalid data stops the render with an explanatory error.
+5. Course, website, schedule and team data are validated (`validators.py`). Invalid data stops the render with an explanatory error (see [section 12](#12-validation)).
 6. `available_pages` is calculated (see [section 5](#5-page-availability-and-navigation)).
 7. The renderers write fragments to `_generated/`.
 8. `renderers/fair.py` writes `CITATION.cff` and `.zenodo.json` to the repository root, and fills in the generated blocks of `README.md`.
@@ -135,7 +146,10 @@ loaders.py + content.py ──> complete_names ──> validators.py
 
 | Fragment | Renderer | Used by |
 |---|---|---|
+| `template-banner.qmd` | `template_banner.py` | Overview, only when `website.template: true` |
+| `previous-instance-banner.qmd` | `previous_instance_banner.py` | Navbar on all normal pages (see [section 6.7](#67-older-instance-banner)) |
 | `navbar_meta.qmd`, `navbar_brand.qmd`, `navbar_links.qmd` | `navbar.py` | Navbar on all normal pages |
+| `page-title.html` | `page_title.py` | Navbar on all normal pages: browser tab titles (see [section 6.8](#68-browser-tab-titles)) |
 | `welcome.qmd` | `welcome.py` | Overview |
 | `registration.qmd` | `registration.py` | Overview |
 | `upcoming.qmd` | `upcoming.py` | Overview |
@@ -146,7 +160,7 @@ loaders.py + content.py ──> complete_names ──> validators.py
 | `syllabus.qmd` | `syllabus.py` | Syllabus |
 | `practicalities.qmd`, `preparation.qmd`, `faq.qmd`, `resources.qmd` | one renderer each | Information pages |
 | `footer.qmd` | `footer.py` | All normal pages |
-| `content-navbar.html`, `content-next-navigation.html`, `content-footer.html` | `content.py` | Content pages |
+| `content-navbar.html`, `content-next-navigation.html`, `content-footer.html` | `renderers/content.py` | Content pages. `content-navbar.html` also contains the older-instance banner and the tab title script |
 | `bioschemas.html` | `fair.py` | Overview (`<head>`) |
 
 Do not edit files in `_generated/`. They are overwritten on every render.
@@ -175,12 +189,13 @@ Do not edit files in `_generated/`. They are overwritten on every render.
 | `target_audience` | Yes | Syllabus, README, Bioschemas |
 | `learning_outcomes` | Yes, non-empty list | Syllabus, README, Bioschemas `teaches` |
 | `keywords` | Yes, list | Syllabus, README, citation, Zenodo, Bioschemas (required by Bioschemas) |
-| `organizers` | Yes, non-empty list | Syllabus, Bioschemas `provider` and `organizer` |
+| `organizers` | Yes, non-empty list | Syllabus, footer, Bioschemas `provider` and `organizer` |
 | `contact.email` | Yes | Contact boxes on the Preparation and Practicalities pages |
 | `subtitle`, `duration`, `instruction`, `credits`, `expertise_level`, `prerequisites`, `examination`, `content_providers` | No | Syllabus; some also README and Bioschemas |
 | `start_date`, `end_date` | No | Website, Syllabus, README, Zenodo description, Bioschemas. Omit for self-paced training |
 | `funding` | No | Syllabus, README, Zenodo, Bioschemas (see [section 13.5](#135-funding)) |
-| `reuse.licence` | Yes | Licence for the Syllabus, README, citation, Zenodo and Bioschemas. Must be recognised, or have an SPDX code in `reuse.licence_id` |
+| `reuse.licence` | Yes | Licence for the Syllabus, footer, README, citation, Zenodo and Bioschemas. Must be recognised, or have an SPDX code in `reuse.licence_id` |
+| `reuse.subjects` | No, list of `name` and `url` | Terms from a controlled vocabulary, preferably EDAM topics: Bioschemas `about` and Zenodo `subjects` (see [section 13.3](#133-bioschemas)) |
 | Other `reuse` fields | No | DOIs and citation (see [section 13](#13-fair-metadata)) |
 
 Dates use `YYYY-MM-DD`.
@@ -204,10 +219,16 @@ A `name` field is still accepted for older data files. In that case the last wor
 
 ### 4.3 `website.yml`
 
-Contains the navbar logos, welcome section, registration banner, quick-link page definitions, footer and content sections. Two parts are used beyond the website itself:
+Contains the navbar logos, welcome section, registration banner, quick-link page definitions, footer and content sections, and two switches:
 
-- `footer.repository.url` is used to work out the website address of the instance (see [section 13.1](#131-instance-identity)). The validator requires it to be a GitHub repository address (`https://github.com/<owner>/<repo>`).
-- `pages` must keep all seven keys (`content`, `syllabus`, `schedule`, `practicalities`, `preparation`, `resources`, `faq`), because the quick-links renderer reads them directly.
+| Field | Notes |
+|---|---|
+| `template` | `true` on `release-0000` in the template repository: the Overview shows the "Want to use this template?" banner. `false` for a training |
+| `previous_instance_banner` | `true` (default) shows the older-instance banner once a newer instance is current (see [section 6.7](#67-older-instance-banner)). `false` never shows it, for example for self-paced training that stays valid |
+| `footer.repository.url` | Optional. Used to work out the website address of the instance (see [section 13.1](#131-instance-identity)). When empty, the address is worked out from the repository (`GITHUB_REPOSITORY`, or the local `origin` remote). When given, it must be a GitHub repository address (`https://github.com/<owner>/<repo>`) |
+| `pages` | The quick-link cards. Content and Syllabus are always shown, with default links when their entry is missing. The other pages only get a card when they have an entry here |
+
+The footer takes the organisation from `course.organizers` and the licence from `course.reuse`. The old keys `footer.organisation` and `footer.licence` are no longer used: when present, the render prints a note that they can be deleted.
 
 The top-level `content` mapping in the same file defines the content sections (see [section 8.1](#81-structure)).
 
@@ -241,6 +262,10 @@ The quick links on the Overview page use the same `available_pages` (see [sectio
 
 The Overview page (`index.qmd`) includes these sections in order.
 
+### 6.0 Template banner
+
+When `website.template` is `true`, the Overview starts with a banner that links to the User Guide. It is only meant for the template's own example instance.
+
 ### 6.1 Welcome
 
 Title, dates and location from `course.yml`; welcome title, text and image from `website.yml`. Dates and location are only shown when provided.
@@ -256,9 +281,6 @@ Title, dates and location from `course.yml`; welcome title, text and image from 
 | After `closing_date`, `after_closing: "hide"` or omitted | No banner |
 
 A fee is shown when both `cost.amount` and `cost.currency` are given; `cost.note` can be shown on its own.
-
-> [!IMPORTANT]
-> The banner state is decided when the site is rendered, not in the browser. The banner only changes from "opens soon" to "open" to "closed" after the next render, so push a change (or re-run the workflow) on or after the opening and closing dates.
 
 ### 6.3 Next up
 
@@ -276,11 +298,21 @@ Announcements show the two newest items, or "No active announcements." The team 
 
 `index.qmd` includes `_generated/bioschemas.html` in its `<head>` (see [section 13.3](#133-bioschemas)). No other page has the markup. On `release-0000` the file is empty: the template's example instance is not published as a real course.
 
+### 6.7 Older-instance banner
+
+Every page of an instance (normal pages through the navbar, content pages through `content-navbar.html`) contains a hidden banner: "This is an older instance of this training", with a link to the current instance. A small script reads `instances.json` from the root of the website, which the landing page deployment publishes from `data/instances.yml` on `main`. When this instance is listed with `status: previous`, the banner appears, linking to the instance with `status: current`.
+
+Nothing needs to change on the instance branch: setting a newer instance to `current` on `main` is enough. Without `instances.json` (in the local preview, or before the landing page is published) the banner stays hidden. `website.previous_instance_banner: false` leaves the banner out completely.
+
+### 6.8 Browser tab titles
+
+`page_title.py` adds a script to every page that sets the browser tab title to "Page – Training title", and to the training title only on the Overview. The page name comes from the navbar, so it matches what visitors see; content pages use their own front matter title. The en dash is written as `\u2013`, so the title is correct whatever the page's character set.
+
 ## 7. Schedule
 
-Each event in `schedule.yml` has `title`, `type`, `group`, `start`, `end`, `location` and `people`, and optionally `content`. The schedule validator only checks that `events` is a list; a missing field stops the render with a Python error.
+Each event in `schedule.yml` has `title`, `type`, `group`, `start` and `end`, and optionally `location`, `people` and `content`. The validator checks every event (see [section 12](#12-validation)) and passes the events on with `start` and `end` as date-times.
 
-`start` and `end` use `YYYY-MM-DDTHH:MM` **without quotes**, so YAML reads them as date-times. A quoted time is read as text and breaks the schedule and "Next up" renderers.
+`start` and `end` use `YYYY-MM-DDTHH:MM`, with the 24-hour clock. They may be written with or without quotes, and with a space instead of `T`: the validator turns them into date-times either way, and explains the format when a value is invalid.
 
 Events are sorted by `start` and grouped by `group`. The Schedule page shows the training dates and location at the top, a list of groups on the left, and one group at a time on the right; the first group is shown when the page opens (`js/schedule.js`). Each group is labelled with its name and the date of its first event.
 
@@ -347,6 +379,8 @@ include-after-body:
 - keeps the table of contents highlighting in step with clicks.
 
 Only `##` headings appear in the table of contents (`toc-depth: 2`).
+
+The navbar links in `content-navbar.html` are written as site-absolute `.qmd` links (`href="/schedule.qmd"`). Quarto turns these into the correct relative link on every page, also in subfolders, so the links work before the script runs and for tools that don't run scripts, such as the weekly link check. Plain relative links (`schedule.html`) would point into the content folder.
 
 ### 8.3 Content navigation
 
@@ -425,6 +459,10 @@ Changing a colour or the page width in `:root` updates the whole site.
 
 Navbar-specific exceptions: 950px (full logo to symbol logo) and 751px–1200px (extra space beside the navbar title). Use the standard widths for new rules.
 
+### 11.4 Dates
+
+Dates are formatted by `utils.py`: `format_date` gives "14 Jun 2027", and `format_day_month` gives "5 February 2027", or "5 February" without the year. `format_day_month` writes the day number itself, without a leading zero, because the `%-d` format of `strftime` is not supported on Windows. Don't use `%-d` in new code.
+
 ## 12. Validation
 
 `validators.py` stops the render with a message that explains how to fix the data.
@@ -433,6 +471,7 @@ Navbar-specific exceptions: 950px (full logo to symbol logo) and 751px–1200px 
 
 - The required fields in [section 4.1](#41-courseyml) must be present; `learning_outcomes` and `organizers` must be non-empty lists, and `contact` a mapping with an `email`.
 - `start_date`, `end_date` and `reuse.release_date`, when given, must be valid `YYYY-MM-DD` dates, and `end_date` must not be before `start_date`.
+- `reuse.subjects`, when given, must be a list of entries with a `name` and a full `url` starting with `http`. The messages explain the common mistakes, such as a bare EDAM code like `topic_0092` instead of the full address.
 - `reuse.doi` and `reuse.version_doi`, when given, must be valid DOIs (bare, `doi:` or `https://doi.org/` form).
 - `reuse.licence` is required, and must be a licence `fair.py` recognises (such as "CC BY 4.0"), or have its SPDX code in `reuse.licence_id`.
 
@@ -445,14 +484,25 @@ Navbar-specific exceptions: 950px (full logo to symbol logo) and 751px–1200px 
 
 **`website.yml`**
 
-- The `content` and `syllabus` page entries must exist.
-- `footer.repository.url` must be a GitHub repository address.
+- `pages`, when given, must be a mapping.
+- `template` and `previous_instance_banner` must be `true` or `false`.
+- `footer.repository.url`, when given, must be a GitHub repository address. When it is empty and the address can't be worked out either, the render stops and asks for it.
 
 **`schedule.yml`**
 
-- `events` must be a list. Individual events are not validated.
+- `events` must be a list, and every event a mapping.
+- Every event needs `title`, `type`, `group`, `start` and `end`.
+- `start` and `end` must be valid date-times (see [section 7](#7-schedule)), and an event must not end before it starts.
 
 Funding is not validated: an entry without a funder is skipped.
+
+### 12.1 Error messages
+
+- **YAML syntax errors** (wrong indentation, a missing colon, an unclosed quote) are reported by `loaders.yaml_error_message` with the file and line, the line itself, and what to check. For an unclosed quote, the message points to the line where the quote starts. Front matter errors in content pages are reported the same way, by `content.py`.
+- **Data errors** raised in `validators.py`, `loaders.py`, `content.py` or `navbar.py` (`DATA_CHECKS` in `render_course.py`) are printed as "Error in the data files: …", and stop the render.
+- **Any other exception** is treated as an error in the template's own scripts: `render_course.py` prints "Something went wrong in the template's own scripts…", with a link to the template's issues, and re-raises the exception so the full traceback is shown. Which case applies is decided from the last template script in the traceback.
+
+When adding a check that reports a data mistake, raise `ValueError` from one of the `DATA_CHECKS` scripts, or add the script to `DATA_CHECKS`.
 
 ## 13. FAIR metadata
 
@@ -499,6 +549,7 @@ All instances of a training share the same Course `@id`: the landing page addres
 | Course field | Source |
 |---|---|
 | `name`, `description`, `keywords` | `title`, `description`, `keywords` (all required by Bioschemas) |
+| `about` | `reuse.subjects`, as `DefinedTerm`s. EDAM terms also get `termCode` (for example `topic_0092`) and `inDefinedTermSet` (`http://edamontology.org`) |
 | `url` | Landing page website |
 | `identifier` | Concept DOI |
 | `license` | `reuse.licence_url` |
@@ -525,6 +576,7 @@ Empty values are left out. Test the markup with [validator.schema.org](https://v
 | Field | Source |
 |---|---|
 | `title`, `keywords`, `version` | `title`, `keywords`, version |
+| `subjects` | `reuse.subjects`, with `term`, `identifier` (the term's address) and `scheme: url` |
 | `upload_type` | `lesson` (fixed) |
 | `description` | Description, training dates, website link, and funders (HTML) |
 | `creators` | Citation authors, with affiliation and ORCID |
@@ -542,15 +594,17 @@ Empty values are left out. Test the markup with [validator.schema.org](https://v
 <!-- /generated:contributors -->
 ```
 
-Only the text between a block's markers is replaced. Supported blocks: `header`, `course-information`, `learning-outcomes`, `contributors`, `citation`, `licence`, `acknowledgements`. A block whose data is missing is emptied, heading included. A README without markers is never changed. That is why the template's own README on `release-0000` stays as it is, while a README based on `docs/_template-README.md` is filled in.
+Only the text between a block's markers is replaced. Supported blocks: `header`, `course-information`, `learning-outcomes`, `contributors`, `citation`, `licence`, `funding`. The funding block was called `acknowledgements` in earlier versions; that name is still accepted, so older READMEs keep working. A block whose data is missing is emptied, heading included. A README without markers is never changed. That is why the template's own README on `release-0000` stays as it is, while a README based on `docs/_template-README.md` is filled in.
 
 ### 13.5 Funding
 
-`course.funding` is an optional list of `funder`, `grant_number` and `grant_title`. Every funder appears on the Syllabus, in the README acknowledgements, in the Zenodo description and as Bioschemas `funder`.
+`course.funding` is an optional list of `funder`, `grant_number` and `grant_title`. Every funder appears on the Syllabus, in the README "Funding" section, in the Zenodo description and as Bioschemas `funder`.
 
 Zenodo can only link grants from a fixed list of funders, identified by their funder DOI. `fair.py` adds a grant to `.zenodo.json` `grants` only when it recognises the funder name (`ZENODO_FUNDERS`) and a grant number is given, because an unsupported grant would make Zenodo reject the release. Other funders only appear in the description.
 
 ## 14. GitHub Actions
+
+### 14.1 Instance deployment
 
 `.github/workflows/main.yml` runs on pushes to `release-*` branches, and can be started by hand (`workflow_dispatch`). It runs on `ubuntu-22.04` in the shared `deploy-gh-pages` concurrency group, together with the landing page deployment:
 
@@ -559,13 +613,32 @@ Zenodo can only link grants from a fixed list of funders, identified by their fu
 3. Set up Python 3.12 and install `requirements.txt` (PyYAML).
 4. Set up Quarto 1.3.340 (pinned, the same as on `main`).
 5. Render the instance site (`quarto render`, which runs the pre-render script).
-6. Commit changed generated metadata files (`CITATION.cff`, `.zenodo.json`, `README.md`) back to the branch. Commits pushed with the workflow token do not trigger a new run.
+6. Commit changed generated metadata files (`CITATION.cff`, `.zenodo.json`, `README.md`) back to the branch, then `git pull --rebase --autostash` and push. `--autostash` is needed because the render also changes tracked files in `_generated/`, and a rebase refuses to run with unstaged changes. Commits pushed with the workflow token do not trigger a new run.
 7. Check out `gh-pages`, replace `gh-pages/YYMM/` with `_site/`, and keep `.nojekyll`.
 8. Commit and push to `gh-pages`, if anything changed.
 
-Local development uses the same versions: Python 3.12 with `requirements.txt`, and Quarto 1.3.340.
-
 The instance deployment only writes to its own `gh-pages/YYMM/` directory. It never changes the landing page or other instances.
+
+The concurrency group uses `cancel-in-progress: true`: a deployment that is still waiting is cancelled when another one starts, also from a different branch ("Canceling since a higher priority waiting request for deploy-gh-pages exists"). Re-run the cancelled job.
+
+### 14.2 Weekly checks
+
+The weekly checks are scheduled workflows on `main`, because GitHub only runs scheduled workflows on the default branch. They also cover the instance branches (see `docs/developer/landing-runbook.md` on `main`):
+
+- the **link check** checks every published page, including `gh-pages/YYMM/`;
+- the **spelling check** reads `data/`, `content/`, `instructors/`, `README.md` and the `*.qmd` files in the root of every `release-*` branch.
+
+Both report in one issue in the repository. The ignore files `.lycheeignore` and `.codespell-ignore` live on `main` only.
+
+### 14.3 Local development
+
+Local development uses the same versions as the workflow: Python 3.12 with `requirements.txt`, and Quarto 1.3.340.
+
+```bash
+python scripts/preview.py
+```
+
+starts the preview. Use it instead of `quarto preview`: Quarto's own preview only reacts to changes in `.qmd` files, while `preview.py` also watches `data/`, rebuilds the generated parts when a data file is saved, and refreshes the page. Stop it with Ctrl+C.
 
 ## 15. Publishing a release on Zenodo
 
@@ -584,7 +657,7 @@ If an instance deployment fails or publishes incorrect output:
 2. If incorrect files were written outside `gh-pages/YYMM/`, remove only those files in a targeted cleanup commit on `gh-pages`.
 3. Check that the landing page and other `gh-pages/YYMM/` directories are intact.
 
-If the "Commit generated metadata files" step fails because the branch changed in the meantime, re-run the workflow.
+If the "Commit generated metadata files" step fails because the branch changed in the meantime, re-run the workflow. If a deployment was cancelled by another one, re-run it.
 
 ## 17. Keeping this specification current
 
@@ -596,12 +669,13 @@ Update this document when a change affects:
 - the content page structure or navigation;
 - schedule event types;
 - FAIR metadata mappings;
-- the deployment workflow.
+- the deployment workflow;
+- the published files (`resources` in `_quarto.yml`) or the banners.
 
 ## 18. Related documentation
 
-- [User Guide](https://scilifelab-training.github.io/scilifelab-course-webpage-template-user-guide/): instructions for training organisers.
-- `docs/developer/landing-runbook.md` on `main`: landing page architecture and deployment.
-- `docs/developer/landing-migration-map.md` on `main`: mapping of the legacy landing page configuration.
+- [User Guide](https://scilifelab-training.github.io/scilifelab-training-template-user-guide/): instructions for training organisers.
+- `docs/developer/landing-runbook.md` on `main`: landing page architecture, deployment, the weekly checks and template releases.
 - `docs/_template-README.md`: README template for training instances.
 - `CONTRIBUTING.md`: how to contribute to the training materials.
+ 

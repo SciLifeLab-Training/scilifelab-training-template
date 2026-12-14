@@ -33,7 +33,7 @@ The User Guide provides step-by-step instructions for:
 - creating a training instance and adding your materials;
 - preparing your training materials for publication, citation, and reuse following FAIR principles.
 
-## Creating a new training instance
+## Setting up a new training instance
 
 1. Create a new branch from this one and name it `release-YYMM`,
    for example `release-2705` for a training in May 2027.
@@ -55,14 +55,14 @@ instances instead, steps 2 and 3 are already done.
 
 ## Files generated from the data files
 
-Every render creates or updates these files from `data/course.yml`,
+Every render creates or updates these instance-specific files from `data/course.yml`,
 `data/team.yml` and `data/website.yml`:
 
-| File | Purpose |
+| Instance-specific file | Purpose |
 |---|---|
 | `CITATION.cff` | citation metadata for GitHub and reference managers |
 | `.zenodo.json` | metadata for the Zenodo record of each release |
-| Bioschemas markup on the overview page | lets training registries such as ELIXIR TeSS find the training. Not added on `release-0000`, so the example training is never listed |
+| Bioschemas markup on index.qmd | lets training registries such as ELIXIR TeSS find the training. Not added on `release-0000`, so the template training is never listed |
 | The generated blocks in `README.md` | training information, contributors, citation and licence |
 
 Do not edit these by hand: changes are overwritten on the next render.
@@ -133,20 +133,8 @@ for the people behind the template, and how to cite it.
 
 We welcome feedback and contributions to the template itself, such as
 bug reports, ideas for new features, and improvements to the layout,
-scripts or documentation.
-
-- **Report a problem or suggest an improvement:** open an issue in the
-  [template repository](https://github.com/SciLifeLab-Training/scilifelab-training-template/issues).
-- **Propose a change:** fork the
-  [template repository](https://github.com/SciLifeLab-Training/scilifelab-training-template)
-  and open a pull request. Changes to a specific training instance page go to
-  `release-0000`, and changes to the landing page go to `main`.
-  The [developer specification](docs/_developer-SPEC.md) describes how
-  the template works.
-
-The [CONTRIBUTING.md](CONTRIBUTING.md) file in this repository is part
-of the template: it explains how to contribute to a **training** made
-with the template, not to the template itself.
+scripts or documentation. See the [README on `main`](../../tree/main)
+for how to contribute. 
 
 ## Licence
 
