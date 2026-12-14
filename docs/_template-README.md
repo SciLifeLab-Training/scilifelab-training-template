@@ -134,13 +134,13 @@ Unless otherwise stated, the training materials are licensed under [CC BY 4.0](h
 <!-- End of write this yourself. -->
 
 
-<!-- generated:acknowledgements -->
-## Acknowledgements
+<!-- generated:funding -->
+## Funding
 
 This training was funded by:
 
 - Name of funding organisation
-<!-- /generated:acknowledgements -->
+<!-- /generated:funding -->
 
 ---
 
