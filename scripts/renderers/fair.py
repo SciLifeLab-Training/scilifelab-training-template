@@ -1133,7 +1133,7 @@ def _readme_licence(course, team, website):
     return ["## Licence", "", text]
 
 
-def _readme_acknowledgements(course, team, website):
+def _readme_funding(course, team, website):
     """Funding, when given in course.yml."""
 
     entries = funding(course)
@@ -1142,7 +1142,7 @@ def _readme_acknowledgements(course, team, website):
         return []
 
     return [
-        "## Acknowledgements",
+        "## Funding",
         "",
         "This training was funded by:",
         "",
@@ -1156,7 +1156,10 @@ README_BLOCKS = {
     "contributors": _readme_contributors,
     "citation": _readme_citation,
     "licence": _readme_licence,
-    "acknowledgements": _readme_acknowledgements,
+    "funding": _readme_funding,
+    # The earlier name of the funding block, so READMEs made with an
+    # earlier version of the template keep working.
+    "acknowledgements": _readme_funding,
 }
 
 

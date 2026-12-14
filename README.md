@@ -46,7 +46,7 @@ The User Guide provides step-by-step instructions for:
 
 ## Setting up the landing page
 
-The landing page is built from four data files:
+The landing page is built from four data files on the `main` branch:
 
 | File | Contents |
 |---|---|
@@ -98,7 +98,7 @@ python scripts/preview.py
 ```
 
 This builds the generated files, starts the preview, and updates it
-whenever you save a data file. Stop it with Ctrl+C.
+every time you save a data file. Stop it with Ctrl+C.
 
 ## Development and maintenance
 
@@ -132,8 +132,7 @@ scripts or documentation.
   and changes to the training instance pages go to `release-0000`.
 
 The [CONTRIBUTING.md](CONTRIBUTING.md) file in this repository is part
-of the template: it explains how to contribute to a **training** made
-with the template, not to the template itself.
+of the template: it explains how to contribute to a **training made with the template**, not to the template itself.
 
 <!-- generated:citation -->
 ## Citation

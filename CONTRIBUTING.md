@@ -18,10 +18,10 @@ Make sure you report problems and make changes on the right branch!
 ## Reporting a problem or suggesting an improvement
 
 Open an issue in this repository. Describe what you found or what you would
-like to change, and where:
+like to change, by indicating:
 
-- for the landing page, say so;
-- for a training instance, give its branch and page, for example
+- landing page;
+- training instance, give its branch and page, for example
   `release-2705`, Module 2.
 
 ## Making a change
@@ -41,8 +41,7 @@ like to change, and where:
   describe the training as a whole; on a `release-YYMM` branch, that one
   training instance, including its dates and schedule.
 - **Training materials** (`release-YYMM` branches only): the `.qmd` pages
-  in `content/`. They are plain Markdown, so no knowledge of the website
-  code is needed.
+  in `content/`, in plain Markdown.
 - **Images and logos**: the files in `img/`.
 - **Layout and styling**: the scripts and the CSS. Changes here affect
   every page, so please describe them clearly in the pull request.

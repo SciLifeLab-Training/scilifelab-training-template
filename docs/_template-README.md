@@ -105,8 +105,8 @@ Citation metadata is available in [CITATION.cff](CITATION.cff).
 Unless otherwise stated, the training materials are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 <!-- /generated:licence -->
 
-<!-- generated:acknowledgements -->
-<!-- /generated:acknowledgements -->
+<!-- generated:funding -->
+<!-- /generated:funding -->
 
 ---
 
