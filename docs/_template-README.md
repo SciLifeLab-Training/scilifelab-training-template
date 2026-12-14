@@ -106,6 +106,11 @@ Unless otherwise stated, the training materials are licensed under [CC BY 4.0](h
 <!-- /generated:licence -->
 
 <!-- generated:funding -->
+## Funding
+
+This training was funded by:
+
+- Name of funding organisation
 <!-- /generated:funding -->
 
 ---
