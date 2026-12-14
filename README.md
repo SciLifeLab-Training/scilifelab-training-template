@@ -55,15 +55,12 @@ instances instead, steps 2 and 3 are already done.
 
 ## Files generated from the data files
 
-Every render creates or updates these instance-specific files from `data/course.yml`,
-`data/team.yml` and `data/website.yml`:
-
-| Instance-specific file | Purpose |
-|---|---|
-| `CITATION.cff` | citation metadata for GitHub and reference managers |
-| `.zenodo.json` | metadata for the Zenodo record of each release |
-| Bioschemas markup on index.qmd | lets training registries such as ELIXIR TeSS find the training. Not added on `release-0000`, so the template training is never listed |
-| The generated blocks in `README.md` | training information, contributors, citation and licence |
+Like `main`, this branch has its own `CITATION.cff`, `.zenodo.json`,
+Bioschemas markup and generated blocks in `README.md`. They are built
+from the data files on this branch, so they describe this training
+instance only: its website, dates, team and DOI. See the
+[README on `main`](../../tree/main#files-generated-from-the-data-files)
+for how this works.
 
 Do not edit these by hand: changes are overwritten on the next render.
 Edit the data files instead.
