@@ -72,6 +72,46 @@ You can then delete the `_template/` folder: it contains the citation
 information of the template itself, which is only used while
 `template` is `true`.
 
+## Files generated from the data files
+
+Every time the website is built, these files are created or updated from
+the data files:
+
+| File | Purpose |
+|---|---|
+| `CITATION.cff` | Citation metadata, for GitHub's "Cite this repository" button and reference managers |
+| `.zenodo.json` | The information Zenodo uses when it archives a release |
+| Bioschemas markup | Hidden information in the website that lets training registries such as ELIXIR TeSS find the training |
+| The generated blocks in `README.md` | Training information, contributors, citation, licence and funding |
+
+Do not edit these by hand: changes are overwritten on the next build.
+Edit the data files instead.
+
+### The training as a whole, and each training instance
+
+`main` and every `release-YYMM` branch have their own set of these files,
+each built from the data files on that branch:
+
+- **On `main`**, they describe the training as a whole: the landing
+  page, the founders and contributors, and the DOI that stands for all
+  instances of the training. GitHub's "Cite this repository" button on
+  the front page of the repository uses this `CITATION.cff`.
+- **On each `release-YYMM` branch**, they describe that one training
+  instance: its website, dates and location, the people who taught it,
+  and its own DOI. Releases for Zenodo are made from these branches, so
+  each instance is archived and cited with its own information.
+
+This way, everyone who taught an instance is credited for that
+instance, and a change to one instance never changes the others. The
+Bioschemas markup of each instance points to the same training, so
+training registries recognise all instances as runs of the same
+training. `release-0000` gets no Bioschemas markup, so the template's
+example training is never listed as a real one.
+
+In the template repository itself, `template: true` in
+`data/website.yml` makes the files on `main` describe the template,
+from the `_template/` folder, instead of the example training.
+
 ## Working locally
 
 The website is built with [Quarto](https://quarto.org/).
